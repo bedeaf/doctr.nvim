@@ -87,7 +87,7 @@ function M.open(lines, opts)
 end
 
 -- Açık pencerenin içeriğini değiştirir (kaynak değiştirme, rehber).
-function M.update(lines, footer)
+function M.update(lines, footer, title)
   if not M.is_open() then return end
   fill(state.buf, lines)
   local width, height = size(lines, state.max_width)
@@ -95,6 +95,9 @@ function M.update(lines, footer)
   vim.api.nvim_win_set_height(state.win, height)
   if footer then
     vim.api.nvim_win_set_config(state.win, {footer = ' ' .. footer .. ' ', footer_pos = 'right'})
+  end
+  if title then
+    vim.api.nvim_win_set_config(state.win, {title = ' ' .. title .. ' ', title_pos = 'left'})
   end
   vim.api.nvim_win_set_cursor(state.win, {1, 0})
 end

@@ -75,11 +75,12 @@ local function example_lines(name)
 end
 
 local function info_lines(name, info)
-  local out = {'# ' .. name}
+  local out = {}
   if not info or not info.kind then
     local m = ctype.base[name]
-    if m then vim.list_extend(out, {'', ('`%s`  %s'):format(name, m)}) end
+    if m then out[#out + 1] = ('`%s`  %s'):format(name, m) end
     vim.list_extend(out, example_lines(name))
+    while out[1] == '' do table.remove(out, 1) end
     return out
   end
   local meta = lsp.kinds[info.kind] or info.kind
@@ -123,20 +124,28 @@ local function footer()
 end
 
 local function render()
-  if view.guide then return sources.guide() end
+  if view.guide then
+    local g = sources.guide()
+    if g[1] and g[1]:match('^# ') then table.remove(g, 1) end
+    while g[1] == '' do table.remove(g, 1) end
+    return g
+  end
   local lines = info_lines(view.name, view.info)
   local src = view.found[view.i]
+  local sep = #lines > 0 and {'', '---'} or {}
   if src then
-    vim.list_extend(lines, {'', '---', '## ' .. src.label, ''})
+    vim.list_extend(lines, sep)
+    vim.list_extend(lines, {'## ' .. src.label, ''})
     vim.list_extend(lines, src.lines)
     vim.list_extend(lines, {'', '*kaynak: ' .. src.credit .. '*'})
   elseif not sources.ready() then
-    vim.list_extend(lines, {'', '---', 'Türkçe kaynaklar henüz indirilmedi, `:DoctrKur` ile bir kerelik indirilebilir.'})
+    vim.list_extend(lines, sep)
+    lines[#lines + 1] = 'Türkçe kaynaklar henüz indirilmedi, `:DoctrKur` ile bir kerelik indirilebilir.'
   elseif is_local(view.info) then
     vim.list_extend(lines, {'', '*Bu isim kendi kodunda tanımlı, yukarıdaki bilgi oradan geliyor.*'})
   else
-    vim.list_extend(lines, {'', '---',
-      'Bu isim için Türkçe kaynak bulunamadı. İngilizce man sayfası `m`, kendi not `e` ile açılabilir.'})
+    vim.list_extend(lines, sep)
+    lines[#lines + 1] = 'Bu isim için Türkçe kaynak bulunamadı. İngilizce man sayfası `m`, kendi not `e` ile açılabilir.'
   end
   return lines
 end
@@ -174,7 +183,7 @@ local keys = {
   e = function() M.note(view.name) end,
   ['?'] = function()
     view.guide = not view.guide
-    ui.update(render(), footer())
+    ui.update(render(), footer(), view.guide and 'C imzası nasıl okunur' or view.name)
   end,
 }
 
@@ -182,12 +191,12 @@ local keys = {
 function M.show(name, info)
   view = {name = name, info = info, i = 1, guide = false}
   view.found = sources.find(name, {width = M.config.width - 6})
-  return ui.open(render(), {title = 'doctr', footer = footer(), keys = keys, max_width = M.config.width})
+  return ui.open(render(), {title = name, footer = footer(), keys = keys, max_width = M.config.width})
 end
 
 function M.guide()
   view = {name = 'rehber', found = {}, i = 1, guide = true}
-  return ui.open(render(), {title = 'doctr · imza okuma rehberi', footer = footer(), keys = keys,
+  return ui.open(render(), {title = 'C imzası nasıl okunur', footer = footer(), keys = keys,
     max_width = M.config.width})
 end
 
