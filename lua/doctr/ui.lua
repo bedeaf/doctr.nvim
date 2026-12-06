@@ -62,8 +62,8 @@ function M.open(lines, opts)
   state = {win = win, buf = buf, src_win = src_win, src_buf = src_buf, max_width = opts.max_width or 82}
 
   local close = function() M.close() end
-  vim.keymap.set('n', 'q', close, {buffer = buf, nowait = true, desc = 'Kapat'})
-  vim.keymap.set('n', '<Esc>', close, {buffer = buf, nowait = true, desc = 'Kapat'})
+  vim.keymap.set('n', 'q', close, {buffer = buf, nowait = true, desc = 'Pencereyi kapatır'})
+  vim.keymap.set('n', '<Esc>', close, {buffer = buf, nowait = true, desc = 'Pencereyi kapatır'})
   for lhs, fn in pairs(opts.keys or {}) do
     vim.keymap.set('n', lhs, fn, {buffer = buf, nowait = true})
   end

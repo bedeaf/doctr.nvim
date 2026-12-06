@@ -1,54 +1,34 @@
 # doctr.nvim
 
-Neovim'de C/C++ yazarken imlecin altındaki fonksiyonu, türü ya da sabiti **Türkçe** açıklar.
+C ya da C++ yazarken bir fonksiyonun, türün veya sabitin ne işe yaradığı Neovim'den çıkmadan Türkçe okunabilir. İmleç ismin üstündeyken `K`'ye basılınca yanında küçük bir pencere açılır.
 
-`open` üzerinde `K`:
+![read üzerinde K](assets/read.png)
 
-```
-┌ doctr ──────────────────────────────────────────────────────────────────┐
-│ # open                                                                  │
-│ fonksiyon · #include <fcntl.h>                                          │
-│                                                                         │
-│ C yazımı                                                                │
-│   int open(const char *file, int oflag, ...)                            │
-│ Soldan sağa oku · parantezin içi TÜR ad parçalarıdır, virgülle ayrılır  │
-│ - int (baştaki) → döndürdüğü: tamsayı                                   │
-│ - const char *file → file: metin; fonksiyon değiştirmez                 │
-│                      · yazarken: "metin" ya da char dizisi              │
-│ - int oflag → oflag: tamsayı                                            │
-│ - ... → isteğe bağlı ek değerler; sayısı ve türü fonksiyona göre değişir│
-│ ─────────────────────────────────────────────────────────────────────── │
-│ ## GNU C Kütüphanesi Kılavuzu (Türkçe)                                  │
-│ open işlevi, dosyaismi isimli dosya için bir dosya tanıtıcı oluşturur   │
-│ ve bunu döndürür. ...                                                   │
-│ Bir hata durumunda -1 değeri döner. ...                                 │
-│ - EACCES: Dosya var ancak seçenekler argümanında istendiği gibi ...     │
-└─────────────────────────────────────────────── m man · e not · ? rehber ┘
-```
+Pencerenin üst kısmında imza iki sütun halinde durur: solda C'deki yazım, sağda anlamı. Altında örnek bir program, en altta da Türkçe kaynak metni bulunur.
 
-## Ne yapar
+## Pencerede neler var
 
-- **İmzayı Türkçe okur.** `const char *file` gibi yazımları satır satır çevirir: neyin ne olduğunu ve çağırırken ne yazacağını söyler. Bilgiyi clangd'den alır ve çevrimdışı çalışır.
-- **Türkçe kaynak gösterir.**
-  - *GNU C Kütüphanesi Başvuru Kılavuzu*'nun Türkçe çevirisi. 1500'den fazla isim içerir: `open`, `read`, `write`, `ioctl`, `memset`, `printf`, `perror`, `htons`, `O_RDWR`, `IFNAMSIZ`...
-  - TLBP'nin Türkçe man sayfaları: `socket`, `bind`, `connect`, `listen`, `recv`, `send`...
-- **Türkçe kaynağı olmayan isimler** için eklentiyle birlikte kısa notlar gelir (`TUNSETIFF`, `IFF_TAP`, `ifreq`). Kendi notlarını da ekleyebilirsin.
-- **İmza okuma rehberi** içerir: `?` tuşu ya da `:DoctrRehber`. Rehberde "Neden `<dosya yolu>` değil de `const char *file` yazıyor?" sorusunun cevabı, tür sözlüğü ve `*`, `&`, `const` işaretlerinin anlamı var.
-- **Yapay zekâ kullanmaz.** Bir kerelik indirme dışında ağa çıkmaz. Kodundan hiçbir şey dışarı gönderilmez.
+- İmzanın parçaları ve her parametreye ne verilebileceği. Bu bilgi clangd'den alınır, internet gerekmez.
+- Fonksiyonun nasıl kullanılabileceğini gösteren kısa bir örnek program. `open`, `read`, `write`, `ioctl`, `memset`, `printf`, `htons`, `socket`, `sendto` gibi sık kullanılan isimler için hazır gelir.
+- Türkçe kaynak metni:
+  - GNU C Kütüphanesi Başvuru Kılavuzu'nun Türkçe çevirisi (yaklaşık 1500 isim).
+  - TLBP'nin Türkçe man sayfaları: `socket`, `bind`, `connect`, `listen`, `recv`, `send` gibi soket çağrıları.
+  - Türkçe kaynağı olmayan `TUNSETIFF`, `IFF_TAP` ve `ifreq` için doctr ile gelen kısa notlar.
+- Kişisel notlar. Bir isim için yazılan not, o isim her açıldığında en üstte görünür.
+
+Yapay zekâ kullanılmaz. Metinler Türkçe çevirilerden ve elle yazılmış notlardan gelir.
 
 ## Kurulum
 
-[lazy.nvim](https://github.com/folke/lazy.nvim):
+lazy.nvim ile:
 
 ```lua
-{
-  'bedeaf/doctr.nvim',
-  build = ':DoctrKur',   -- Türkçe kaynakları bir kere indirir
-  opts = {},
-}
+{ 'bedeaf/doctr.nvim', build = ':DoctrKur', opts = {} }
 ```
 
-**LazyVim** her dil sunucusu bağlandığında `K`'yi kendi yardım penceresine atar. `K`'yi doctr'a bırakmak için şunu ekle (doctr, C/C++ dışında yine o yardımı açar):
+`build` satırı Türkçe kaynakları ilk kurulumda bir kez indirir. İndirme birkaç dakika sürebilir, önbellekle birlikte yaklaşık 5 MB yer kaplar ve dosyalar `~/.local/share/nvim/doctr` altına kaydedilir. Başka bir eklenti yöneticisinde `require('doctr').setup()` çağrısından sonra `:DoctrKur` bir kez çalıştırılabilir.
+
+LazyVim, her dil sunucusu bağlandığında `K` tuşunu kendi yardım penceresine atar. `K`'nin doctr'da kalması için şu eklenebilir:
 
 ```lua
 {
@@ -59,40 +39,54 @@ Neovim'de C/C++ yazarken imlecin altındaki fonksiyonu, türü ya da sabiti **T�
 }
 ```
 
-Başka bir eklenti yöneticisi kullanıyorsan önce `require('doctr').setup()` çağır, ardından bir kere `:DoctrKur` çalıştır.
+C ve C++ dışındaki dosyalarda `K` eskisi gibi dil sunucusunun yardımını açar.
 
-İndirme iki kaynaktan oluşur, birkaç dakika sürer ve önbellekle birlikte yaklaşık 5 MB yer tutar. Dosyalar `~/.local/share/nvim/doctr` altına iner. Durumu `:checkhealth doctr` ile görebilirsin.
+Gerekenler: Neovim 0.10 ya da üstü; `curl`, `tar`, `gzip`; `mandoc`, `groff` ya da `man`; imza bölümü için `clangd`. Eksik olanlar `:checkhealth doctr` ile görülebilir.
 
-### Gereksinimler
+## Örnek kullanım
 
-- Neovim 0.10 ya da daha yenisi
-- `curl`, `tar`, `gzip`: indirme için
-- `mandoc`, `groff` ya da `man`: Türkçe man sayfalarını göstermek için
-- `clangd`: imzanın Türkçe okunuşu için. clangd yoksa yalnızca kaynak metni görünür.
+Aşağıdaki kodda imleç `read` kelimesinin üstüne getirilip `K`'ye basılırsa yukarıdaki pencere açılır.
 
-## Kullanım
+```cpp
+char buf[256];
+int fd = open("not.txt", O_RDONLY);
+ssize_t n = read(fd, buf, sizeof buf);
+```
 
-| Tuş / komut | Ne yapar |
+Pencereden şunlar okunabilir:
+
+- `ssize_t` satırı, `read`'in geri ne döndürdüğünü gösterir: okunan bayt sayısı, hata olursa -1. Kodda bu değer `n` değişkenine yazılıyor.
+- `void *buf` satırına göre ikinci parametreye bir dizi adı ya da `&değişken` verilebilir. Kodda `buf` dizisi verilmiş.
+- `size_t nbytes` satırı, üçüncü parametrenin bir boyut olduğunu gösterir. `sizeof buf` tam olarak bu boyutu verir.
+
+Pencere açıkken bir daha `K`'ye basılırsa imleç pencerenin içine geçer. Böylece aşağıdaki örnek programa ve Türkçe kılavuz metnine kaydırarak inilebilir. İçerideyken şu tuşlar kullanılabilir:
+
+| Tuş | Ne yapar |
 |---|---|
-| `K` | İmlecin altındaki ismi açıklar (C/C++ dosyalarında) |
-| `K` (pencere açıkken) | Pencerenin içine girer, kaydırabilirsin |
-| `s` | Sonraki kaynak (birden fazla Türkçe kaynak varsa) |
-| `m` | İngilizce man sayfası |
-| `e` | Bu isim için kendi notun (her seferinde en üstte gösterilir) |
-| `?` | İmza okuma rehberi |
-| `q`, `Esc` | Kapatır |
-| `:Doctr isim` | İsmi doğrudan arar |
-| `:DoctrRehber` | Rehberi açar |
-| `:DoctrNot isim` | Notunu düzenler |
-| `:DoctrKur` / `:DoctrKur!` | Kaynakları indirir / baştan indirir |
+| `s` | Sonraki Türkçe kaynağa geçer (altbilgide `1/2` gibi görünür) |
+| `m` | İngilizce man sayfasını açar |
+| `e` | Bu isim için kişisel notu açar |
+| `?` | İmza okuma rehberini açar, ikinci basışta geri döner |
+| `q`, `Esc` | Pencereyi kapatır |
 
-C ve C++ dışındaki dosyalarda `K` eski davranışını korur (dil sunucusunun yardımı ya da `keywordprg`).
+`?` ile açılan rehberde `const char *file` gibi yazımların neden böyle olduğu, `*`, `&` ve `const` işaretlerinin ne anlama geldiği anlatılır:
+
+![İmza okuma rehberi](assets/rehber.png)
+
+Komutlar:
+
+| Komut | Ne yapar |
+|---|---|
+| `:Doctr open` | İsmi doğrudan arar, imlecin yeri önemli değildir |
+| `:DoctrRehber` | Rehberi açar |
+| `:DoctrNot open` | `open` için kişisel notu açar |
+| `:DoctrKur` | Türkçe kaynakları indirir; `:DoctrKur!` baştan indirir |
 
 ## Ayarlar
 
 ```lua
 require('doctr').setup({
-  key = 'K',                                  -- false: tuş atanmaz
+  key = 'K',                                  -- false olursa tuş atanmaz
   filetypes = {'c', 'cpp', 'objc', 'objcpp'}, -- K'nin doctr'u açtığı dosya türleri
   width = 82,                                 -- pencerenin en geniş hali
 })
@@ -100,12 +94,12 @@ require('doctr').setup({
 
 ## Kaynaklar ve lisanslar
 
-Türkçe kaynaklar eklentinin içinde dağıtılmaz. `:DoctrKur` onları doğrudan kendi sitelerinden senin makinene indirir.
+Türkçe kaynaklar doctr ile birlikte dağıtılmaz. `:DoctrKur` onları kendi sitelerinden indirir.
 
-- **GNU C Kütüphanesi Başvuru Kılavuzu**, Türkçe çeviri: Nilgün Belma Bugüner, Yaşar Dereli. GNU Özgür Belgelendirme Lisansı 1.2. Adres: <https://belgeler.sourceforge.io/glibc>
-- **TLBP manpages-tr**, Türkçe Linux kılavuz sayfaları. GPL-2.0. Adres: <https://github.com/TLBP/manpages-tr>
+- GNU C Kütüphanesi Başvuru Kılavuzu, Türkçe çeviri: Nilgün Belma Bugüner ve Yaşar Dereli. GNU Özgür Belgelendirme Lisansı 1.2. <https://belgeler.sourceforge.io/glibc>
+- TLBP manpages-tr, Türkçe Linux kılavuz sayfaları. GPL-2.0. <https://github.com/TLBP/manpages-tr>
 
-Pencerede her metnin altında hangi kaynaktan geldiği yazar. doctr'un kendi kodu ve `notes/` altındaki notlar MIT lisanslıdır.
+Pencerede her metnin altında hangi kaynaktan geldiği yazılıdır. doctr'un kodu, notları ve örnekleri MIT lisanslıdır.
 
 ## Test
 
