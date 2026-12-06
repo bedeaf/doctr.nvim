@@ -1,0 +1,119 @@
+*doctr.txt*  C/C++ isimlerini Türkçe açıklayan Neovim eklentisi
+
+==============================================================================
+İÇİNDEKİLER                                                   *doctr-icindekiler*
+
+  1. Giriş ........................................... |doctr|
+  2. Kurulum ......................................... |doctr-kurulum|
+  3. Kullanım ........................................ |doctr-kullanim|
+  4. İmza okuma ...................................... |doctr-imza|
+  5. Kaynaklar ....................................... |doctr-kaynaklar|
+  6. Ayarlar ......................................... |doctr-ayarlar|
+
+==============================================================================
+1. GİRİŞ                                                               *doctr*
+
+C/C++ yazarken imleç bir fonksiyonun, türün ya da sabitin üzerindeyken `K`
+tuşuna basarsın. İmlecin yanında Türkçe bir pencere açılır. Pencerede şunlar
+olur:
+
+  - İmzanın soldan sağa Türkçe okunuşu: hangi parametre ne, çağırırken ne
+    yazılır. Bu bilgi clangd'den alınır ve çevrimdışı çıkarılır.
+  - Türkçe kaynak metni: GNU C Kütüphanesi Kılavuzu'nun Türkçe çevirisi ya
+    da Türkçe man sayfası.
+  - Türkçe kaynağı olmayan birkaç isim için doctr notları.
+  - Varsa senin kendi notun.
+
+doctr yapay zekâ kullanmaz. Bir kerelik indirme dışında ağa çıkmaz.
+
+==============================================================================
+2. KURULUM                                                     *doctr-kurulum*
+
+lazy.nvim ile: >lua
+    { 'bedeaf/doctr.nvim', build = ':DoctrKur', opts = {} }
+<
+Gerekenler:
+  - Neovim 0.10 ya da daha yenisi
+  - curl, tar, gzip
+  - mandoc, groff ya da man
+  - clangd (önerilir)
+
+Durumu `:checkhealth doctr` ile görebilirsin.
+
+                                                                   *:DoctrKur*
+:DoctrKur[!]    Türkçe kaynakları indirir ve dizinler. Bir kerelik bir iştir.
+                Dosyalar `~/.local/share/nvim/doctr` altına iner. [!]
+                verirsen kılavuz sayfaları baştan indirilir.
+
+==============================================================================
+3. KULLANIM                                                   *doctr-kullanim*
+
+`K`             İmlecin altındaki ismi açıklar (C/C++ dosyalarında).
+                Pencere açıkken bir daha `K`'ye basarsan pencerenin içine
+                girersin. Diğer dosya türlerinde `K` eski davranışını korur.
+
+Pencerenin içindeyken:
+  `s`           Sonraki kaynak. Altbilgideki "1/2", kaç kaynak olduğunu
+                gösterir.
+  `m`           İngilizce man sayfası (|:Man|).
+  `e`           Bu isim için kendi notunu yazarsın. Not, her seferinde en
+                üstte gösterilir.
+  `?`           İmza okuma rehberi. Bir daha `?`'e basınca geri dönersin.
+  `q` `<Esc>`   Kapatır.
+
+                                                                      *:Doctr*
+:Doctr [isim]   İsim verilmezse imlecin altındaki ismi, verilirse o ismi
+                açıklar.
+
+                                                                 *:DoctrNot*
+:DoctrNot [isim]
+                İsim için kendi notunu açar. Notlar
+                `~/.local/share/nvim/doctr/notlar/İSİM.md` dosyasında durur.
+
+                                                              *:DoctrRehber*
+:DoctrRehber    İmza okuma rehberini açar.
+
+==============================================================================
+4. İMZA OKUMA                                                     *doctr-imza*
+
+C her değer için iki şey yazar: tür ve ad. `const char *file` şu demektir:
+"Buraya metin gelecek, bu değerin adı file." Ad yalnızca bir etikettir;
+fonksiyonu çağırırken yazmazsın. Tür ise derleyiciye değerin ne olduğunu
+söyler.
+>
+    int  open ( const char *file , int oflag , ... )
+     │    │          │                 │        └ isteğe bağlı ek değerler
+     │    │          │                 └ 2. parametre: türü int, adı oflag
+     │    │          └ 1. parametre: türü const char *, adı file
+     │    └ fonksiyonun adı
+     └ dönüş türü
+<
+Rehberin tamamında tür sözlüğü, `*`, `&` ve `const` işaretleri ve dönüş
+değeri kalıbı da var. Açmak için |:DoctrRehber| komutunu kullan.
+
+==============================================================================
+5. KAYNAKLAR                                                 *doctr-kaynaklar*
+
+Kaynaklar şu sırayla gösterilir:
+
+  1. Senin notun
+  2. Türkçe man sayfası: TLBP manpages-tr, GPL-2.0.
+     https://github.com/TLBP/manpages-tr
+  3. GNU C Kütüphanesi Başvuru Kılavuzu, Türkçe çeviri: Nilgün Belma Bugüner,
+     Yaşar Dereli. GFDL 1.2. https://belgeler.sourceforge.io/glibc
+  4. doctr notu: Türkçe kaynağı olmayan birkaç isim için eklentiyle gelen
+     kısa not (`TUNSETIFF`, `IFF_TAP`, `ifreq`).
+
+2. ve 3. kaynak eklentinin içinde dağıtılmaz. |:DoctrKur| onları kendi
+sitelerinden indirir.
+
+==============================================================================
+6. AYARLAR                                                     *doctr-ayarlar*
+>lua
+    require('doctr').setup({
+      key = 'K',                                  -- false: tuş atanmaz
+      filetypes = {'c', 'cpp', 'objc', 'objcpp'}, -- K'nin doctr'u açtığı türler
+      width = 82,                                 -- pencerenin en geniş hali
+    })
+<
+ vim:tw=78:ts=8:ft=help:norl:
