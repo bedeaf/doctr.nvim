@@ -43,6 +43,8 @@ function M.open(lines, opts)
   vim.bo[buf].bufhidden = 'wipe'
   fill(buf, lines)
   vim.bo[buf].filetype = 'markdown'
+  -- Ters tırnaklar ve ** işaretleri gizlensin diye (hizalama buna dayanır).
+  pcall(vim.treesitter.start, buf, 'markdown')
   local width, height = size(lines, opts.max_width or 82)
   local cfg = vim.lsp.util.make_floating_popup_options(width, height, {border = 'single'})
   cfg.title = opts.title and (' ' .. opts.title .. ' ') or nil

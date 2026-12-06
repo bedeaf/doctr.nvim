@@ -27,7 +27,7 @@ local base = {
   ['double'] = 'ondalıklı sayı (daha hassas)',
   ['long double'] = 'ondalıklı sayı (en hassas)',
   ['void'] = 'hiçbir şey (değer yok)',
-  ['size_t'] = 'boyut: bayt ya da eleman sayısı (negatif olamaz)',
+  ['size_t'] = 'boyut, bayt ya da eleman sayısı (negatif olamaz)',
   ['ssize_t'] = 'boyut, hata olursa -1',
   ['off_t'] = 'dosyanın içindeki konum (bayt)',
   ['pid_t'] = 'süreç numarası (PID)',
@@ -109,7 +109,7 @@ end
 -- role: 'param' | 'return' | 'value'
 function M.meaning(t, role, array)
   if t == '...' then
-    return {text = 'isteğe bağlı ek değerler; sayısı ve türü fonksiyona göre değişir'}
+    return {text = 'isteğe bağlı ek değerler verilebilir, sayısı ve türü fonksiyona göre değişir'}
   end
   local a = analyze(t)
   if array then
@@ -119,8 +119,8 @@ function M.meaning(t, role, array)
     return {text = ('%s elemanlı `%s` dizisi'):format(array ~= '' and array or 'birkaç', a.name)}
   end
   if a.ref then
-    if a.const then return {text = ('`%s` (kopyalanmaz, değiştirilmez)'):format(a.name), pass = 'değerin kendisi'} end
-    return {text = ('`%s` değişkeninin kendisi; fonksiyon onu değiştirebilir'):format(a.name), pass = 'değişkenin adı'}
+    if a.const then return {text = ('`%s` değeri, kopyalanmaz ve değiştirilmez'):format(a.name), pass = 'değerin kendisi'} end
+    return {text = ('`%s` değişkeninin kendisi, fonksiyon onu değiştirebilir'):format(a.name), pass = 'değişkenin adı'}
   end
   if a.stars == 0 then
     if role == 'return' and a.name == 'void' then return {text = 'bir şey döndürmez'} end
@@ -137,18 +137,18 @@ function M.meaning(t, role, array)
     return {text = ('`%s` adresi'):format(a.name)}
   end
   if a.name == 'char' then
-    if a.const then return {text = 'metin; fonksiyon değiştirmez', pass = '`"metin"` ya da char dizisi'} end
-    return {text = 'yazılabilir metin alanı; fonksiyon içine yazar', pass = 'char dizisinin adı, ör. `buf`'}
+    if a.const then return {text = 'metin, fonksiyon değiştirmez', pass = '`"metin"` ya da char dizisi'} end
+    return {text = 'yazılabilir metin alanı, fonksiyon içine yazar', pass = 'char dizisinin adı (ör. `buf`)'}
   end
   if a.name == 'void' then
-    if a.const then return {text = 'okunacak bellek alanının adresi (her tür olur)', pass = 'dizi adı ya da `&değişken`'} end
-    return {text = 'bellek alanının adresi; fonksiyon oraya yazar', pass = 'dizi adı ya da `&değişken`'}
+    if a.const then return {text = 'okunacak bellek alanının adresi (her tür olabilir)', pass = 'dizi adı ya da `&değişken`'} end
+    return {text = 'bellek alanının adresi, fonksiyon oraya yazar', pass = 'dizi adı ya da `&değişken`'}
   end
   if a.name == 'FILE' then return {text = 'açık dosya (fopen ile açılan)', pass = '`fopen` sonucu ya da `stdout`'} end
   if a.const then
     return {text = ('okunacak `%s` değerinin adresi'):format(a.name), pass = '`&değişken`'}
   end
-  return {text = ('`%s` türündeki değişkenin adresi; fonksiyon oraya yazabilir'):format(a.name), pass = '`&değişken`'}
+  return {text = ('`%s` türündeki değişkenin adresi, fonksiyon oraya yazabilir'):format(a.name), pass = '`&değişken`'}
 end
 
 -- Bildirimin parantez içini en üst seviyedeki virgüllerden böler.

@@ -175,7 +175,7 @@ function M.run(opts)
     pending = pending - 1
     if pending > 0 then return end
     require('doctr.sources').reset()
-    say(table.concat(report, ' · ') .. ' — hazır, K ile kullan.')
+    say(table.concat(report, ' · ') .. ' — hazır, K ile kullanılabilir.')
     if opts.on_done then opts.on_done() end
   end
   M.crawl(M.glibc_url, p.pages, function(count, failed)

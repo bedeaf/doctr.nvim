@@ -2,12 +2,13 @@
 
 ## Neden `const char *file` yazıyor?
 
-C her değer için iki şey ister: **tür** ve **ad**. İmza bir kullanım tarifi değil, derleyiciyle yapılan bir anlaşmadır.
+C her değer için iki şey yazar: türünü ve adını. İmza bir kullanım tarifi değildir, derleyiciyle yapılan bir anlaşmadır.
 
-- **Tür**, derleyiciye değerin ne olduğunu söyler: bellekte kaç bayt tutar, nasıl kullanılır. Yanlış türde değer verirsen derleyici hata verir.
-- **Ad** yalnızca bir etikettir. Fonksiyonu çağırırken adı yazmazsın. Ad, açıklamada "file argümanı" diye bu değerden söz etmek içindir.
+Tür, derleyiciye değerin ne olduğunu söyler: bellekte kaç bayt tuttuğunu, nasıl kullanılacağını. Yanlış türde bir değer verilirse derleyici hata verir.
 
-Yani `const char *file` şunu söyler: "Buraya **metin** gelecek, bu değerin adı `file`." `<dosya yolu>` gibi bir yazım derleyiciye hiçbir şey anlatmaz. Bu yüzden C türü yazar, doctr da türü Türkçeye çevirir.
+Ad ise yalnızca bir etikettir. Fonksiyon çağrılırken ad yazılmaz. Açıklamalarda "file argümanı" diye o değerden söz edilebilsin diye vardır.
+
+Yani `const char *file` şunu anlatır: buraya bir metin gelecek ve bu değerin adı `file`. `<dosya yolu>` gibi bir yazım derleyiciye bir şey anlatmaz. Bu yüzden C türü yazar, doctr da türü Türkçeye çevirir.
 
 ## İmzanın parçaları
 
@@ -17,59 +18,58 @@ int  open ( const char *file , int oflag , ... )
  │    │          │                 └ 2. parametre: türü int, adı oflag
  │    │          └ 1. parametre: türü const char *, adı file
  │    └ fonksiyonun adı
- └ dönüş türü: fonksiyon bitince sana ne verir
+ └ dönüş türü: fonksiyon bitince geri verdiği değer
 ```
 
-clangd aynı imzayı `open(const char *file, int oflag, ...) -> int` diye de gösterir. Bu yazımda dönüş türü sondaki okun arkasındadır.
+clangd aynı imzayı `open(const char *file, int oflag, ...) -> int` şeklinde de gösterebilir. Bu yazımda dönüş türü sondaki okun arkasındadır.
 
 ## Tür sözlüğü
 
-| C yazımı | Anlamı | Çağırırken ne yazarsın |
+| C yazımı | Anlamı | Çağrıda verilebilecek değer |
 |---|---|---|
 | `int` | tamsayı | `5`, `fd`, `O_RDWR` |
 | `size_t` | boyut, negatif olamaz | `sizeof buf`, `100` |
-| `ssize_t` | boyut; hata olursa `-1` | genelde dönüş türüdür |
-| `const char *` | metin; fonksiyon değiştirmez | `"tap0"` |
+| `ssize_t` | boyut, hata olursa `-1` | çoğunlukla dönüş türüdür |
+| `const char *` | metin, fonksiyon değiştirmez | `"tap0"` |
 | `char *` | yazılabilir metin alanı | `buf` (bir char dizisi) |
 | `void *` | herhangi bir bellek alanının adresi | `buf`, `&ifr` |
 | `const void *` | okunacak bellek alanı | `buf`, `&ifr` |
-| `T *` | `T` türündeki değişkenin adresi | `&degisken` |
-| `struct T` | birkaç alanı bir arada tutan kutu | (tanımlarsın: `T x;`) |
-| `...` | isteğe bağlı ek değerler | hiçbir şey ya da fonksiyonun istediği |
+| `T *` | `T` türündeki bir değişkenin adresi | `&degisken` |
+| `struct T` | birkaç alanı bir arada tutan kutu | önce tanımlanır: `T x;` |
+| `...` | isteğe bağlı ek değerler | hiç ya da fonksiyonun beklediği kadar |
 
-## İşaretlerin anlamı
+## İşaretler
 
-- `*` (türün içinde): adres. `int *p`, bir tamsayının adresini tutan `p` demektir.
-- `&` (çağırırken): adresini al. `&ifr`, `ifr` değişkeninin adresidir.
-- `&` (C++ imzasında, `T &x`): kopya değil, değişkenin kendisi.
-- `const`: bu değer değiştirilmez. Solundakine uygulanır; solunda bir şey yoksa sağındakine. `const char *` yazımında sabit olan karakterlerdir.
-- `[16]`: 16 elemanlı dizi.
-- `unsigned`: negatif olamaz.
-- `(aka unsigned long)`: clangd'nin notu, tür takma adının aslını gösterir.
-- `__file`, `__oflag`: kütüphanenin iç adları. Baştaki alt çizgileri yok say.
-- `extern`, `noexcept(true)`: okurken atlayabilirsin.
+- Türün içindeki `*` adres demektir. `int *p`, bir tamsayının adresini tutan `p` değişkenidir.
+- Çağrıdaki `&`, değişkenin adresini verir. `&ifr`, `ifr` değişkeninin adresidir.
+- C++ imzasındaki `T &x`, kopya değil değişkenin kendisi demektir.
+- `const` değiştirilemez demektir ve solundakine uygulanır. Solunda bir şey yoksa sağındakine uygulanır. `const char *` yazımında sabit olan karakterlerdir.
+- `[16]`, 16 elemanlı bir dizidir.
+- `unsigned`, negatif olamayan bir sayıdır.
+- `(aka unsigned long)` clangd'nin notudur ve tür takma adının asıl türünü gösterir.
+- `__file`, `__oflag` kütüphanenin iç adlarıdır. Baştaki alt çizgiler yok sayılabilir.
+- `extern` ve `noexcept(true)` okurken atlanabilir.
 
 ## Dönüş değeri kalıbı
 
-Sistem çağrılarının çoğu aynı kalıbı izler:
-
-- Başarılı olursa `0` ya da işe yarar bir sayı döndürür (fd, bayt sayısı).
-- Hata olursa `-1` döndürür ve sebebini `errno` değişkenine yazar.
+Sistem çağrılarının çoğu aynı kalıbı izler. Başarılı olurlarsa `0` ya da işe yarar bir sayı döner (fd, bayt sayısı gibi). Hata olursa `-1` döner ve hatanın sebebi `errno` değişkenine yazılır.
 
 ```cpp
 int fd = open("not.txt", O_RDONLY);
 if (fd < 0) {
-    perror("open");   // "open: No such file or directory" gibi
+    perror("open");   // ör. "open: No such file or directory"
     return 1;
 }
 ```
 
 ## doctr tuşları
 
-- `K`: imlecin altındaki ismi açıklar. Pencere açıkken `K`'ye basarsan pencerenin içine girersin.
-- Pencerenin içinde:
-  - `s`: sonraki kaynak
-  - `m`: İngilizce man sayfası
-  - `e`: kendi notun
-  - `?`: bu rehber
-  - `q`: kapat
+| Tuş | Ne yapar |
+|---|---|
+| `K` | İmlecin altındaki ismi açıklar |
+| `K` (pencere açıkken) | Pencerenin içine girer |
+| `s` | Sonraki kaynağa geçer |
+| `m` | İngilizce man sayfasını açar |
+| `e` | Kendi notunu açar |
+| `?` | Bu rehberi açar |
+| `q` | Pencereyi kapatır |

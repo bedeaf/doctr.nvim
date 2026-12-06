@@ -9,11 +9,11 @@ end, {nargs = '?', desc = 'Türkçe açıklama'})
 
 vim.api.nvim_create_user_command('DoctrKur', function(a)
   require('doctr.build').run({force = a.bang})
-end, {bang = true, desc = 'Türkçe kaynakları indir'})
+end, {bang = true, desc = 'Türkçe kaynakları indirir'})
 
 vim.api.nvim_create_user_command('DoctrRehber', function() require('doctr').guide() end,
   {desc = 'C imzası okuma rehberi'})
 
 vim.api.nvim_create_user_command('DoctrNot', function(a)
   require('doctr').note(a.args ~= '' and a.args or vim.fn.expand('<cword>'))
-end, {nargs = '?', desc = 'Bir isim için kendi notunu yaz'})
+end, {nargs = '?', desc = 'Bir isim için kendi notunu açar'})

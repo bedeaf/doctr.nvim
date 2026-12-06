@@ -46,7 +46,7 @@ test('ctype: isim ve tür ayrılır', function()
 end)
 
 test('ctype: türlerin Türkçesi', function()
-  has(ctype.meaning('const char *', 'param').text, 'metin; fonksiyon değiştirmez')
+  has(ctype.meaning('const char *', 'param').text, 'metin, fonksiyon değiştirmez')
   has(ctype.meaning('const char *', 'param').pass, '"metin"')
   has(ctype.meaning('void *', 'param').text, 'fonksiyon oraya yazar')
   has(ctype.meaning('const void *', 'param').text, 'okunacak')
@@ -145,8 +145,21 @@ test('ui: pencere açılır, imza Türkçe okunur', function()
   has(lines, '# open')
   has(lines, 'fonksiyon · `#include <fcntl.h>`')
   has(lines, 'int open(const char *file, int oflag, ...)')
-  has(lines, '- `const char *file` → **file**: metin; fonksiyon değiştirmez')
-  has(lines, '- `...` → isteğe bağlı ek değerler')
+  has(lines, '`const char *file`  **file**: metin, fonksiyon değiştirmez')
+  has(lines, '`"metin"` ya da char dizisi verilebilir')
+  has(lines, 'isteğe bağlı ek değerler verilebilir')
+  has(lines, '**Örnek kullanım**')
+  has(lines, 'open("not.txt", O_RDONLY)')
+  -- İkinci sütun her satırda aynı ekran sütununda başlamalı (ters tırnaklar gizlenince).
+  local cols = {}
+  for _, l in ipairs(lines) do
+    local left, right = l:match('^`([^`]+)`(%s+)%S')
+    if left then cols[#cols + 1] = vim.fn.strdisplaywidth(left) + #right end
+    local indent = l:match('^(%s+)`"metin"`')
+    if indent then cols[#cols + 1] = #indent end
+  end
+  assert(#cols >= 4, 'tablo satırı bulunamadı')
+  for _, c in ipairs(cols) do eq(c, cols[1], 'sütunlar hizalı değil') end
   ui.close()
   assert(not ui.is_open(), 'pencere kapanmadı')
 end)
@@ -171,7 +184,7 @@ end)
 
 test('ui: kaynak yoksa yol gösterir', function()
   doctr.show('hic_yok', nil)
-  has(vim.api.nvim_buf_get_lines(ui.buf(), 0, -1, false), 'Türkçe kaynak yok')
+  has(vim.api.nvim_buf_get_lines(ui.buf(), 0, -1, false), 'Türkçe kaynak bulunamadı')
   ui.close()
 end)
 
@@ -185,6 +198,17 @@ test('K: C dışındaki dosyalarda eski davranış korunur', function()
   vim.cmd = orig
   assert(called, 'normal! K çağrılmadı')
   assert(not ui.is_open(), 'Lua dosyasında doctr açılmamalı')
+end)
+
+test('örnekler derlenir', function()
+  if vim.fn.executable('g++') == 0 then return io.stdout:write('      (g++ yok, atlandı)\n') end
+  local files = vim.fn.glob(root .. '/notes/ornek/*.cpp', false, true)
+  assert(#files >= 10, 'örnek dosyası az')
+  for _, f in ipairs(files) do
+    local r = vim.system({'g++', '-std=c++17', '-Wall', '-Wextra', '-Werror', '-fsyntax-only', f}, {text = true}):wait()
+    if r.code ~= 0 then error(f .. '\n' .. r.stderr) end
+  end
+  eq(sources.example('ntohs'), sources.example('htons'))
 end)
 
 test('komutlar setup olmadan da var', function()

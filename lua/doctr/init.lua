@@ -22,39 +22,55 @@ local function is_local(info)
     or info.kind == 'function' or info.kind == 'method' or info.kind == 'class' or info.kind == 'struct'
 end
 
--- İmzanın soldan sağa okunuşu.
-local function signature_lines(info)
+-- İki sütun: solda C parçası, sağda anlamı. Sol hücrede tek bir `kod` olduğu için
+-- gizlenen ters tırnaklar her satırda aynı genişliği düşer, hizalama bozulmaz.
+local function table_lines(rows)
+  local w = 0
+  for _, r in ipairs(rows) do w = math.max(w, vim.fn.strdisplaywidth(r[1])) end
   local out = {}
+  for _, r in ipairs(rows) do
+    local pad = string.rep(' ', w - vim.fn.strdisplaywidth(r[1]) + 2)
+    out[#out + 1] = '`' .. r[1] .. '`' .. pad .. r[2]
+    if r[3] then out[#out + 1] = string.rep(' ', w + 2) .. r[3] end
+  end
+  return out
+end
+
+local function signature_lines(info)
   local decl = ctype.clean(info.decl)
   local params, prefix = ctype.params(decl)
-  out[#out + 1] = '**C yazımı**'
-  out[#out + 1] = '```c'
-  out[#out + 1] = decl
-  out[#out + 1] = '```'
-  out[#out + 1] = '**Soldan sağa oku** · parantezin içi `TÜR ad` parçalarıdır, virgülle ayrılır'
+  local out = {'```c', decl, '```'}
+  local rows = {}
   local ret = strip_aka(info.ret)
   if not ret and prefix then
     ret = vim.trim((prefix:gsub('[%w_:~]+$', '')))
     if ret == '' then ret = nil end
   end
-  if ret then
-    out[#out + 1] = ('- `%s` (baştaki) → döndürdüğü: %s'):format(ret, ctype.meaning(ret, 'return').text)
-  end
-  for _, p in ipairs(params or info.params or {}) do
+  if ret then rows[#rows + 1] = {ret, 'dönen değer: ' .. ctype.meaning(ret, 'return').text} end
+  params = params or info.params or {}
+  for _, p in ipairs(params) do
     local part = ctype.split(p)
     local m = ctype.meaning(part.type, 'param', part.array)
-    local line
+    local hint = m.pass and (m.pass .. ' verilebilir') or nil
     if part.variadic then
-      line = ('- `...` → %s'):format(m.text)
+      rows[#rows + 1] = {'...', m.text}
     elseif part.name then
-      line = ('- `%s` → **%s**: %s'):format(ctype.clean(p), part.name, m.text)
+      rows[#rows + 1] = {ctype.clean(p), ('**%s**: %s'):format(part.name, m.text), hint}
     else
-      line = ('- `%s` → %s'):format(ctype.clean(p), m.text)
+      rows[#rows + 1] = {ctype.clean(p), m.text, hint}
     end
-    if m.pass then line = line .. (' · yazarken: %s'):format(m.pass) end
-    out[#out + 1] = line
   end
-  if #(params or info.params or {}) == 0 then out[#out + 1] = '- `()` → parametre almaz' end
+  if #params == 0 then rows[#rows + 1] = {'()', 'parametre almaz'} end
+  vim.list_extend(out, table_lines(rows))
+  return out
+end
+
+local function example_lines(name)
+  local lines = sources.example(name)
+  if not lines then return {} end
+  local out = {'', '**Örnek kullanım**', '```cpp'}
+  vim.list_extend(out, lines)
+  out[#out + 1] = '```'
   return out
 end
 
@@ -62,7 +78,8 @@ local function info_lines(name, info)
   local out = {'# ' .. name}
   if not info or not info.kind then
     local m = ctype.base[name]
-    if m then vim.list_extend(out, {'', ('- `%s` → %s'):format(name, m)}) end
+    if m then vim.list_extend(out, {'', ('`%s`  %s'):format(name, m)}) end
+    vim.list_extend(out, example_lines(name))
     return out
   end
   local meta = lsp.kinds[info.kind] or info.kind
@@ -74,22 +91,26 @@ local function info_lines(name, info)
       or kind == 'constructor') and info.decl and info.decl:find('%(') then
     vim.list_extend(out, signature_lines(info))
   elseif kind == 'macro' then
-    if info.decl then vim.list_extend(out, {'**C yazımı**', '```c', info.decl, '```'}) end
-    if info.value then out[#out + 1] = ('- Değeri: `%s`'):format(info.value) end
-    out[#out + 1] = '- Makro: derlemeden önce bu ismin geçtiği her yere değeri yazılır.'
+    if info.decl then vim.list_extend(out, {'```c', info.decl, '```'}) end
+    if info.value then out[#out + 1] = ('Değeri `%s`.'):format(info.value) end
+    out[#out + 1] = 'Makrodur: derleme öncesinde ismin geçtiği her yere bu değer konur.'
   elseif kind == 'type-alias' or kind == 'typedef' then
     local real = strip_aka(info.type)
     local m = ctype.base[name] or (real and ctype.meaning(real, 'value').text)
-    if real then out[#out + 1] = ('- Asıl türü: `%s`'):format(real) end
-    if m then out[#out + 1] = ('- Anlamı: %s'):format(m) end
-    out[#out + 1] = '- Tür takma adı: var olan bir türe verilmiş ikinci isim.'
+    if real and m then
+      out[#out + 1] = ('Asıl türü `%s`: %s.'):format(real, m)
+    elseif real then
+      out[#out + 1] = ('Asıl türü `%s`.'):format(real)
+    end
+    out[#out + 1] = ('`%s`, var olan bir türe verilmiş ikinci bir isimdir.'):format(name)
   elseif kind == 'struct' or kind == 'class' or kind == 'union' then
-    out[#out + 1] = '- Yapı: birkaç alanı bir arada tutan kutu.'
-    out[#out + 1] = '- Alanına `değişken.alan`, adresi elindeyse `gösterici->alan` ile erişilir.'
+    out[#out + 1] = 'Yapıdır, birkaç alanı bir arada tutar.'
+    out[#out + 1] = 'Alanlara `değişken.alan`, adres üzerinden `gösterici->alan` ile erişilebilir.'
   elseif info.type then
     local t = strip_aka(info.type)
-    out[#out + 1] = ('- Türü: `%s` → %s'):format(t, ctype.meaning(t, 'value').text)
+    out[#out + 1] = ('Türü `%s`: %s.'):format(t, ctype.meaning(t, 'value').text)
   end
+  vim.list_extend(out, example_lines(name))
   return out
 end
 
@@ -110,11 +131,12 @@ local function render()
     vim.list_extend(lines, src.lines)
     vim.list_extend(lines, {'', '*kaynak: ' .. src.credit .. '*'})
   elseif not sources.ready() then
-    vim.list_extend(lines, {'', '---', 'Türkçe kaynaklar henüz indirilmedi: `:DoctrKur` (bir kerelik).'})
+    vim.list_extend(lines, {'', '---', 'Türkçe kaynaklar henüz indirilmedi, `:DoctrKur` ile bir kerelik indirilebilir.'})
   elseif is_local(view.info) then
-    vim.list_extend(lines, {'', '*Bu isim senin kodunda tanımlı; yukarıdaki bilgi oradan.*'})
+    vim.list_extend(lines, {'', '*Bu isim kendi kodunda tanımlı, yukarıdaki bilgi oradan geliyor.*'})
   else
-    vim.list_extend(lines, {'', '---', 'Bu isim için Türkçe kaynak yok. `m`: İngilizce man sayfası, `e`: kendi notunu yaz.'})
+    vim.list_extend(lines, {'', '---',
+      'Bu isim için Türkçe kaynak bulunamadı. İngilizce man sayfası `m`, kendi not `e` ile açılabilir.'})
   end
   return lines
 end

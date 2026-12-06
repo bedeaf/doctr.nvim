@@ -12,8 +12,14 @@ M.aliases = {
   IFF_MULTI_QUEUE = 'IFF_TAP',
 }
 
+-- Aynı örneği paylaşan isimler.
+M.example_aliases = {
+  ntohs = 'htons', htonl = 'htons', ntohl = 'htons',
+  O_RDONLY = 'O_RDWR', O_WRONLY = 'O_RDWR', O_CREAT = 'O_RDWR', O_TRUNC = 'O_RDWR', O_APPEND = 'O_RDWR',
+}
+
 M.credits = {
-  user = 'senin notun · e ile düzenlenir',
+  user = 'kendi notun · e ile düzenlenebilir',
   man = 'Türkçe man sayfası · TLBP manpages-tr (github.com/TLBP/manpages-tr)',
   glibc = 'GNU C Kütüphanesi Başvuru Kılavuzu · Türkçe çeviri: Nilgün Belma Bugüner, Yaşar Dereli (GFDL 1.2)',
   note = 'doctr notu · bu isim için Türkçe kaynak yok, kısa not eklentiyle gelir',
@@ -147,7 +153,7 @@ function M.find(name, opts)
   local found = {}
   local user = read_lines(M.user_note_path(name))
   if user then
-    found[#found + 1] = {kind = 'user', label = 'Senin notun', credit = M.credits.user, lines = strip_heading(user)}
+    found[#found + 1] = {kind = 'user', label = 'Kendi notun', credit = M.credits.user, lines = strip_heading(user)}
   end
   local man = man_source(name, opts.width or 76)
   if man then found[#found + 1] = man end
@@ -159,6 +165,10 @@ function M.find(name, opts)
     found[#found + 1] = {kind = 'note', label = 'doctr notu', credit = M.credits.note, lines = strip_heading(note)}
   end
   return found
+end
+
+function M.example(name)
+  return read_lines(root .. '/notes/ornek/' .. (M.example_aliases[name] or name) .. '.cpp')
 end
 
 function M.guide()
