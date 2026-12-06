@@ -26,7 +26,7 @@ lazy.nvim ile:
 { 'bedeaf/doctr.nvim', build = ':DoctrKur', opts = {} }
 ```
 
-`build` satırı Türkçe kaynakları ilk kurulumda bir kez indirir. İndirme birkaç dakika sürebilir, önbellekle birlikte yaklaşık 5 MB yer kaplar ve dosyalar `~/.local/share/nvim/doctr` altına kaydedilir. Başka bir eklenti yöneticisinde `require('doctr').setup()` çağrısından sonra `:DoctrKur` bir kez çalıştırılabilir.
+`build` satırı Türkçe kaynakları ilk kurulumda bir kez indirir. İndirme birkaç dakika sürebilir. Sonunda geriye tek bir dosya kalır: `~/.local/share/nvim/doctr/doctr.json` (yaklaşık 1 MB). Başka bir eklenti yöneticisinde `require('doctr').setup()` çağrısından sonra `:DoctrKur` bir kez çalıştırılabilir.
 
 LazyVim, her dil sunucusu bağlandığında `K` tuşunu kendi yardım penceresine atar. `K`'nin doctr'da kalması için şu eklenebilir:
 
@@ -41,7 +41,13 @@ LazyVim, her dil sunucusu bağlandığında `K` tuşunu kendi yardım penceresin
 
 C ve C++ dışındaki dosyalarda `K` eskisi gibi dil sunucusunun yardımını açar.
 
-Gerekenler: Neovim 0.10 ya da üstü; `curl`, `tar`, `gzip`; `mandoc`, `groff` ya da `man`; imza bölümü için `clangd`. Eksik olanlar `:checkhealth doctr` ile görülebilir.
+Gerekenler:
+
+- Neovim 0.10 ya da üstü. Pencere açılırken başka bir program çalıştırılmaz.
+- `curl`, yalnızca `:DoctrKur` için. Linux, macOS ve Windows 10 sonrası sistemlerde hazır gelir.
+- `clangd`, imza tablosu için. Olmasa da Türkçe kaynak metni görünür.
+
+Eksik olanlar `:checkhealth doctr` ile görülebilir.
 
 ## Örnek kullanım
 
@@ -80,7 +86,24 @@ Komutlar:
 | `:Doctr open` | İsmi doğrudan arar, imlecin yeri önemli değildir |
 | `:DoctrRehber` | Rehberi açar |
 | `:DoctrNot open` | `open` için kişisel notu açar |
-| `:DoctrKur` | Türkçe kaynakları indirir; `:DoctrKur!` baştan indirir |
+| `:DoctrKur` | Türkçe kaynakları indirir; yarıda kalırsa kaldığı yerden sürer |
+
+## Nasıl çalışır
+
+Her dosyanın tek bir işi var:
+
+| Dosya | İşi |
+|---|---|
+| `init.lua` | `K` tuşu, komutların çağırdığı fonksiyonlar |
+| `clangd.lua` | İmleçteki ismin imzasını dil sunucusundan alır |
+| `types.lua` | `const char *` gibi C türlerini Türkçeye çevirir |
+| `lookup.lua` | İsim için kendi notu, Türkçe metni ve örneği bulur |
+| `page.lua` | Bunlardan pencerenin satırlarını hazırlar |
+| `window.lua` | Açılır pencere |
+| `install.lua` | `:DoctrKur`: kaynakları indirip `doctr.json`'a yazar |
+| `html.lua`, `roff.lua` | Kılavuz sayfalarını ve man sayfalarını Markdown'a çevirir |
+
+`notes/` klasöründe Türkçe kaynağı olmayan isimler için notlar ve imza okuma rehberi, `examples/` klasöründe örnek programlar durur. Bir isme not ya da örnek eklemek için o isimle bir dosya açmak yeterlidir, ör. `examples/poll.cpp`.
 
 ## Ayarlar
 

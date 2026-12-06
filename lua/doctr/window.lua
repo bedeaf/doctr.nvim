@@ -1,4 +1,4 @@
--- İmlecin yanında açılan açıklama penceresi.
+-- İmlecin yanında açılan pencere. İçeriği Markdown; ters tırnak ve ** işaretleri gizlenir.
 local M = {}
 
 local state = {}

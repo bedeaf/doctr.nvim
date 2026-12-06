@@ -5,19 +5,9 @@ local named = {lt = '<', gt = '>', amp = '&', quot = '"', apos = "'", nbsp = ' '
   laquo = '«', raquo = '»', ldquo = '“', rdquo = '”', lsquo = '‘', rsquo = '’',
   mdash = '—', ndash = '–', hellip = '…', copy = '©', reg = '®', trade = '™'}
 
-local function utf8char(n)
-  if n < 0x80 then return string.char(n) end
-  if n < 0x800 then return string.char(0xC0 + math.floor(n / 0x40), 0x80 + n % 0x40) end
-  if n < 0x10000 then
-    return string.char(0xE0 + math.floor(n / 0x1000), 0x80 + math.floor(n / 0x40) % 0x40, 0x80 + n % 0x40)
-  end
-  return string.char(0xF0 + math.floor(n / 0x40000), 0x80 + math.floor(n / 0x1000) % 0x40,
-    0x80 + math.floor(n / 0x40) % 0x40, 0x80 + n % 0x40)
-end
-
 function M.decode(s)
-  s = s:gsub('&#[xX](%x+);', function(h) return utf8char(tonumber(h, 16)) end)
-  s = s:gsub('&#(%d+);', function(d) return utf8char(tonumber(d)) end)
+  s = s:gsub('&#[xX](%x+);', function(h) return vim.fn.nr2char(tonumber(h, 16)) end)
+  s = s:gsub('&#(%d+);', function(d) return vim.fn.nr2char(tonumber(d)) end)
   return (s:gsub('&(%a+);', function(n) return named[n] or ('&' .. n .. ';') end))
 end
 

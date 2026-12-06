@@ -39,13 +39,16 @@ doctr'da kalması için şu eklenebilir: >lua
         table.insert(opts.servers['*'].keys, {'K', false})
       end }
 <
-Gerekenler: Neovim 0.10 ya da üstü; curl, tar, gzip; mandoc, groff ya da man;
-imza bölümü için clangd. Eksikler `:checkhealth doctr` ile görülebilir.
+Gerekenler: Neovim 0.10 ya da üstü; yalnızca |:DoctrKur| için curl; imza
+tablosu için clangd. Pencere açılırken başka bir program çalıştırılmaz.
+Eksikler `:checkhealth doctr` ile görülebilir.
 
                                                                    *:DoctrKur*
-:DoctrKur[!]    Türkçe kaynakları indirir ve dizinler. Bir kez çalıştırılması
-                yeterlidir. Dosyalar `~/.local/share/nvim/doctr` altına iner.
-                [!] ile kılavuz sayfaları baştan indirilir.
+:DoctrKur       Türkçe kaynakları indirir, Markdown'a çevirir ve tek bir
+                dosyaya yazar: `~/.local/share/nvim/doctr/doctr.json`
+                (yaklaşık 1 MB). Bir kez çalıştırılması yeterlidir. İndirme
+                yarıda kalırsa yeniden çalıştırıldığında kaldığı yerden
+                sürer.
 
 ==============================================================================
 3. ÖRNEK KULLANIM                                                *doctr-ornek*

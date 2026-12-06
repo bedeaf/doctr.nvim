@@ -1,0 +1,46 @@
+.ig
+ * Lisans açıklaması: çıktıda görünmemeli.
+..
+.TH "ORNEK" 2 "6 Aralık 2026" "doctr" "Sistem Çağrıları"
+.\" açıklama satırı
+.nh
+.PD 0
+.SH İSİM
+ornek \- deneme sayfası
+.sp
+.SH BİLDİRİM
+.nf
+\fB#include <ornek.h>\fR
+.fi
+.sp
+.IP "int \fBornek\fR" 10
+(int \fIfd\fR, 
+void *\fIbuf\fR);
+.sp
+.SH "AÇIKLAMA"
+\fBornek\fR() çağrısı
+hiçbir şey yapmaz, \fIfd\fR\& değeri yok sayılır.
+.sp
+.TP 4
+\fBEINVAL\fR
+Geçersiz değer \(em ör. \-1.
+.sp
+.RS 4
+.nf
+ornek(1, buf);
+.fi
+.RE
+.TS
+tab(:);
+l1 1l.
+\fBİsim\fR :\fBAnlamı\fR
+T{
+\fBA\fR
+T}:T{
+birinci | iki
+T}
+T{
+B
+T}:T{
+T}
+.TE

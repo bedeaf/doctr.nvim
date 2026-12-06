@@ -26,58 +26,55 @@ local function has(lines, needle)
 end
 local function read(path) return table.concat(vim.fn.readfile(path), '\n') end
 
--- Kaynak dizinlerini geçici klasöre yönlendir.
+-- İndirilen kaynaklar ve notlar geçici klasöre yazılsın.
 local tmp = vim.fn.tempname()
-local build = require('doctr.build')
-build.paths = function()
-  return {data = tmp .. '/data', index = tmp .. '/data/glibc-tr.json', man = fx .. '/man-tr',
-    pages = fx, cache = tmp .. '/cache'}
-end
+local lookup = require('doctr.lookup')
+lookup.dir = tmp
 
-local ctype = require('doctr.ctype')
+local types = require('doctr.types')
 
-test('ctype: isim ve tür ayrılır', function()
-  eq(ctype.split('const char * __file'), {type = 'const char *', name = 'file'})
-  eq(ctype.split('size_t __nbytes (aka unsigned long)'), {type = 'size_t', name = 'nbytes'})
-  eq(ctype.split('unsigned long'), {type = 'unsigned long'})
-  eq(ctype.split('struct ifreq *'), {type = 'struct ifreq *'})
-  eq(ctype.split('...'), {type = '...', variadic = true})
-  eq(ctype.split('char name[16]'), {type = 'char', name = 'name', array = '16'})
+test('types: isim ve tür ayrılır', function()
+  eq(types.split('const char * __file'), {type = 'const char *', name = 'file'})
+  eq(types.split('size_t __nbytes (aka unsigned long)'), {type = 'size_t', name = 'nbytes'})
+  eq(types.split('unsigned long'), {type = 'unsigned long'})
+  eq(types.split('struct ifreq *'), {type = 'struct ifreq *'})
+  eq(types.split('...'), {type = '...', variadic = true})
+  eq(types.split('char name[16]'), {type = 'char', name = 'name', array = '16'})
 end)
 
-test('ctype: türlerin Türkçesi', function()
-  has(ctype.meaning('const char *', 'param').text, 'metin, fonksiyon değiştirmez')
-  has(ctype.meaning('const char *', 'param').pass, '"metin"')
-  has(ctype.meaning('void *', 'param').text, 'fonksiyon oraya yazar')
-  has(ctype.meaning('const void *', 'param').text, 'okunacak')
-  has(ctype.meaning('struct ifreq *', 'param').text, '`ifreq` türündeki değişkenin adresi')
-  has(ctype.meaning('ssize_t', 'return').text, '-1')
-  has(ctype.meaning('void', 'return').text, 'döndürmez')
-  has(ctype.meaning('char', 'param', '16').text, '16 karakterlik')
-  has(ctype.meaning('const string &', 'param').text, 'kopyalanmaz')
-  has(ctype.meaning('char **', 'param').text, 'argv')
+test('types: türlerin Türkçesi', function()
+  has(types.meaning('const char *', 'param').text, 'metin, fonksiyon değiştirmez')
+  has(types.meaning('const char *', 'param').pass, '"metin"')
+  has(types.meaning('void *', 'param').text, 'fonksiyon oraya yazar')
+  has(types.meaning('const void *', 'param').text, 'okunacak')
+  has(types.meaning('struct ifreq *', 'param').text, '`ifreq` türündeki değişkenin adresi')
+  has(types.meaning('ssize_t', 'return').text, '-1')
+  has(types.meaning('void', 'return').text, 'döndürmez')
+  has(types.meaning('char', 'param', '16').text, '16 karakterlik')
+  has(types.meaning('const string &', 'param').text, 'kopyalanmaz')
+  has(types.meaning('char **', 'param').text, 'argv')
 end)
 
-test('ctype: bildirim temizlenir ve bölünür', function()
-  local d = ctype.clean('extern void *memset(void *__s, int __c, size_t __n) noexcept(true)')
+test('types: bildirim temizlenir ve bölünür', function()
+  local d = types.clean('extern void *memset(void *__s, int __c, size_t __n) noexcept(true)')
   eq(d, 'void *memset(void *s, int c, size_t n)')
-  local params, prefix = ctype.params('int open(const char *file, int oflag, ...)')
+  local params, prefix = types.params('int open(const char *file, int oflag, ...)')
   eq(params, {'const char *file', 'int oflag', '...'})
   eq(prefix, 'int open')
-  eq((ctype.params('int getpid(void)')), {})
+  eq((types.params('int getpid(void)')), {})
 end)
 
-local lsp = require('doctr.lsp')
+local clangd = require('doctr.clangd')
 
-test('lsp: clangd hover ayrıştırılır', function()
-  local i = lsp.parse(read(fx .. '/hover-read.md'))
+test('clangd: clangd hover ayrıştırılır', function()
+  local i = clangd.parse(read(fx .. '/hover-read.md'))
   eq(i.kind, 'function')
   eq(i.name, 'read')
   eq(i.header, 'unistd.h')
   eq(i.ret, 'ssize_t (aka long)')
   eq(#i.params, 3)
   eq(i.decl, 'extern ssize_t read(int __fd, void *__buf, size_t __nbytes)')
-  local m = lsp.parse('### macro `O_RDWR`\n\nprovided by `<fcntl.h>`\n\n---\nType: `int`\n\nValue = `2`\n\n---\n```cpp\n#define O_RDWR 02\n\n// Expands to\n02\n```')
+  local m = clangd.parse('### macro `O_RDWR`\n\nprovided by `<fcntl.h>`\n\n---\nType: `int`\n\nValue = `2`\n\n---\n```cpp\n#define O_RDWR 02\n\n// Expands to\n02\n```')
   eq({m.kind, m.value, m.decl}, {'macro', '2', '#define O_RDWR 02'})
 end)
 
@@ -101,44 +98,59 @@ test('html: tanımlar, açıklama ve bağlantılar çıkar', function()
   eq(html.decode('&#305;&#x15F;&lt;&amp;'), 'ış<&')
 end)
 
-local sources = require('doctr.sources')
+local roff = require('doctr.roff')
 
-test('build: dizin yazılır, kaynaklar bulunur', function()
-  local _, names = build.index(fx, build.paths().index)
-  eq(names, 3)
-  sources.reset()
-  local found = sources.find('ORNEK_B')
-  eq(#found, 1)
-  eq(found[1].kind, 'glibc')
-  has(found[1].lines, 'İki makro birlikte anlatılır.')
-  eq(sources.find('yok_boyle_bir_sey'), {})
+test('roff: man sayfası Markdown olur', function()
+  local md = roff.markdown(read(fx .. '/ornek.2'))
+  eq(md[1], '## İSİM')
+  has(md, 'ornek - deneme sayfası')
+  has(md, '```c\n#include <ornek.h>\n\nint ornek(int fd, void *buf);\n```')
+  has(md, '`ornek`() çağrısı hiçbir şey yapmaz, *fd* değeri yok sayılır.')
+  has(md, '- `EINVAL`: Geçersiz değer — ör. -1.')
+  has(md, '```c\nornek(1, buf);\n```')
+  has(md, '| İsim | Anlamı |\n|---|---|\n| `A` | birinci \\| iki |\n| B |  |')
+  local all = table.concat(md, '\n')
+  assert(not all:find('Lisans'), '.ig bloğu atlanmadı')
+  assert(not all:find('\\f'), 'yazı tipi kaçışı kalmış')
 end)
 
-local renderer = vim.fn.executable('mandoc') == 1 or vim.fn.executable('groff') == 1 or vim.fn.executable('man') == 1
-test('sources: Türkçe man sayfası ve .so yönlendirmesi', function()
-  if not renderer then return io.stdout:write('      (mandoc/groff/man yok, atlandı)\n') end
-  local a = sources.find('ornek')[1]
-  eq(a.kind, 'man')
-  has(a.lines, '## İSİM')
-  has(a.lines, 'hiçbir şey yapmaz')
-  if table.concat(a.lines, '\n'):find('\b') then error('geri silme karakteri kalmış') end
-  local b = sources.find('ornek2')[1]
-  has(b.lines, 'hiçbir şey yapmaz')
+local install = require('doctr.install')
+
+test('install: kaynaklar tek dosyaya yazılır ve bulunur', function()
+  install.man_pages = {ornek = 'ornek.2'}
+  local data = {man = install.man_index(fx), glibc = install.glibc_index(fx)}
+  eq(vim.tbl_count(data.glibc), 3)
+  vim.fn.mkdir(lookup.dir, 'p')
+  vim.fn.writefile({vim.json.encode(data)}, lookup.file())
+  lookup.reset()
+  assert(lookup.ready(), 'doctr.json okunmadı')
+  local b = lookup.find('ORNEK_B')
+  eq(#b, 1)
+  eq(b[1].kind, 'glibc')
+  has(b[1].lines, 'İki makro birlikte anlatılır.')
+  has(lookup.find('ornek_islev')[1].lines, '```c\nint ornek_islev(const char *isim, size_t boy)\n```')
+  local o = lookup.find('ornek')
+  eq(o[1].kind, 'man')
+  has(o[1].lines, 'hiçbir şey yapmaz')
+  eq(lookup.find('yok_boyle_bir_sey'), {})
 end)
 
-test('sources: doctr notları ve eş isimler', function()
-  local n = sources.find('IFF_NO_PI')
+test('lookup: doctr notları ve eş isimler', function()
+  local n = lookup.find('IFF_NO_PI')
   eq(n[#n].kind, 'note')
   has(n[#n].lines, 'IFF_NO_PI')
-  has(sources.guide(), 'Neden `const char *file` yazıyor?')
+  assert(not n[#n].lines[1]:match('^# '), 'başlık atılmadı')
+  lookup.aliases.ornek2 = 'ornek'
+  eq(lookup.find('ornek2')[1].kind, 'man')
+  has(lookup.guide(), 'Neden `const char *file` yazıyor?')
 end)
 
 local doctr = require('doctr')
 doctr.setup({})
-local ui = require('doctr.ui')
+local ui = require('doctr.window')
 
 test('ui: pencere açılır, imza Türkçe okunur', function()
-  local info = lsp.parse(read(fx .. '/hover-open.md'))
+  local info = clangd.parse(read(fx .. '/hover-open.md'))
   doctr.show('open', info)
   assert(ui.is_open(), 'pencere açılmadı')
   local lines = vim.api.nvim_buf_get_lines(ui.buf(), 0, -1, false)
@@ -165,9 +177,8 @@ test('ui: pencere açılır, imza Türkçe okunur', function()
 end)
 
 test('ui: ? rehberi açar, s kaynak değiştirir', function()
-  local data = build.paths().data .. '/notlar'
-  vim.fn.mkdir(data, 'p')
-  vim.fn.writefile({'# ORNEK_A', '', 'benim notum'}, data .. '/ORNEK_A.md')
+  vim.fn.mkdir(vim.fs.dirname(lookup.note_path('ORNEK_A')), 'p')
+  vim.fn.writefile({'# ORNEK_A', '', 'benim notum'}, lookup.note_path('ORNEK_A'))
   doctr.show('ORNEK_A', nil)
   local buf = ui.buf()
   local function text() return vim.api.nvim_buf_get_lines(ui.buf(), 0, -1, false) end
@@ -203,13 +214,14 @@ end)
 
 test('örnekler derlenir', function()
   if vim.fn.executable('g++') == 0 then return io.stdout:write('      (g++ yok, atlandı)\n') end
-  local files = vim.fn.glob(root .. '/notes/ornek/*.cpp', false, true)
+  local files = vim.fn.glob(root .. '/examples/*.cpp', false, true)
   assert(#files >= 10, 'örnek dosyası az')
   for _, f in ipairs(files) do
     local r = vim.system({'g++', '-std=c++17', '-Wall', '-Wextra', '-Werror', '-fsyntax-only', f}, {text = true}):wait()
     if r.code ~= 0 then error(f .. '\n' .. r.stderr) end
   end
-  eq(sources.example('ntohs'), sources.example('htons'))
+  eq(lookup.example('ntohs'), lookup.example('htons'))
+  has(lookup.example('recvfrom'), 'recvfrom(s, buf')
 end)
 
 test('komutlar setup olmadan da var', function()

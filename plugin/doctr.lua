@@ -1,4 +1,4 @@
--- Komutlar setup() çağrılmasa da vardır (lazy.nvim build = ':DoctrKur' için).
+-- Komutlar setup() çağrılmasa da vardır (lazy.nvim'in build = ':DoctrKur' satırı için).
 if vim.g.loaded_doctr then return end
 vim.g.loaded_doctr = true
 
@@ -7,9 +7,8 @@ vim.api.nvim_create_user_command('Doctr', function(a)
   require('doctr').show(a.args, nil)
 end, {nargs = '?', desc = 'Türkçe açıklama'})
 
-vim.api.nvim_create_user_command('DoctrKur', function(a)
-  require('doctr.build').run({force = a.bang})
-end, {bang = true, desc = 'Türkçe kaynakları indirir'})
+vim.api.nvim_create_user_command('DoctrKur', function() require('doctr.install').run() end,
+  {desc = 'Türkçe kaynakları indirir'})
 
 vim.api.nvim_create_user_command('DoctrRehber', function() require('doctr').guide() end,
   {desc = 'C imzası okuma rehberi'})

@@ -1,27 +1,6 @@
--- İmlecin altındaki isim için dil sunucusundan (clangd) bilgi alır.
+-- İmlecin altındaki isim için dil sunucusundan (clangd) bilgi alır:
+-- ne olduğu, başlık dosyası, dönüş türü, parametreler ve C bildirimi.
 local M = {}
-
-local kinds = {
-  ['function'] = 'fonksiyon',
-  ['method'] = 'üye fonksiyon',
-  ['instance-method'] = 'üye fonksiyon',
-  ['static-method'] = 'statik üye fonksiyon',
-  ['constructor'] = 'kurucu',
-  ['macro'] = 'makro (sabit)',
-  ['type-alias'] = 'tür takma adı',
-  ['typedef'] = 'tür takma adı',
-  ['struct'] = 'yapı',
-  ['class'] = 'sınıf',
-  ['union'] = 'birlik (union)',
-  ['enum'] = 'numaralandırma (enum)',
-  ['enumerator'] = 'enum değeri',
-  ['variable'] = 'değişken',
-  ['field'] = 'yapı alanı',
-  ['instance-variable'] = 'yapı alanı',
-  ['param'] = 'parametre',
-  ['namespace'] = 'isim alanı',
-}
-M.kinds = kinds
 
 -- clangd hover metnini parçalarına ayırır.
 function M.parse(md)
