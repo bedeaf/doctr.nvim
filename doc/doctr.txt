@@ -38,6 +38,12 @@ Gerekenler:
   - mandoc, groff ya da man
   - clangd (önerilir)
 
+LazyVim her dil sunucusu bağlandığında `K`'yi kendi yardımına atar. `K`'yi
+doctr'a bırakmak için: >lua
+    { 'neovim/nvim-lspconfig', opts = function(_, opts)
+        table.insert(opts.servers['*'].keys, {'K', false})
+      end }
+<
 Durumu `:checkhealth doctr` ile görebilirsin.
 
                                                                    *:DoctrKur*

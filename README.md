@@ -48,6 +48,17 @@ Neovim'de C/C++ yazarken imlecin altındaki fonksiyonu, türü ya da sabiti **T�
 }
 ```
 
+**LazyVim** her dil sunucusu bağlandığında `K`'yi kendi yardım penceresine atar. `K`'yi doctr'a bırakmak için şunu ekle (doctr, C/C++ dışında yine o yardımı açar):
+
+```lua
+{
+  'neovim/nvim-lspconfig',
+  opts = function(_, opts)
+    table.insert(opts.servers['*'].keys, {'K', false})
+  end,
+}
+```
+
 Başka bir eklenti yöneticisi kullanıyorsan önce `require('doctr').setup()` çağır, ardından bir kere `:DoctrKur` çalıştır.
 
 İndirme iki kaynaktan oluşur, birkaç dakika sürer ve önbellekle birlikte yaklaşık 5 MB yer tutar. Dosyalar `~/.local/share/nvim/doctr` altına iner. Durumu `:checkhealth doctr` ile görebilirsin.
